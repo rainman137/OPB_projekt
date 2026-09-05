@@ -1,0 +1,72 @@
+{% extends "osnova.html" %}
+{% block naslov %}Najcenejše gorivo{% endblock %}
+
+{% block vsebina %}
+<h2>Kje je gorivo najcenejše?</h2>
+<p class="text-secondary">
+    Izberi vrsto goriva in po želji regijo. Prikazanih je do 20 črpalk z najnižjo
+    zadnjo znano ceno, urejenih od najcenejše naprej.
+</p>
+
+<form method="get" class="row g-2 align-items-end kartica-filtri">
+    <div class="col-12 col-md-4">
+        <label class="form-label">Vrsta goriva</label>
+        <select name="gorivo" class="form-select" required>
+            <option value="">Izberi gorivo ...</option>
+            {% for v in vrste_goriva %}
+            <option value="{{ v.id_goriva }}" {% if v.id_goriva == izbrano_gorivo %}selected{% endif %}>{{ v.naziv }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <label class="form-label">Regija (neobvezno)</label>
+        <select name="regija" class="form-select">
+            <option value="">Vse regije</option>
+            {% for r in regije %}
+            <option value="{{ r.id_regije }}" {% if r.id_regije == izbrana_regija %}selected{% endif %}>{{ r.ime }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Poišči najcenejše</button>
+        <a href="{{ url_for('najcenejse') }}" class="btn btn-outline-secondary">Počisti</a>
+    </div>
+</form>
+
+{% if izbrano_gorivo is none %}
+    <div class="alert alert-info">Za prikaz rezultatov najprej izberi vrsto goriva.</div>
+{% elif not rezultati %}
+    <div class="alert alert-warning">Za izbrano gorivo in regijo ni podatkov o cenah.</div>
+{% else %}
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Črpalka</th>
+                <th>Naslov</th>
+                <th>Kraj</th>
+                <th>Regija</th>
+                <th>Ponudnik</th>
+                <th>Cena</th>
+                <th>Datum zajema</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for v in rezultati %}
+            <tr {% if loop.first %}class="table-success fw-semibold"{% endif %}>
+                <td>{{ loop.index }}</td>
+                <td>{{ v.crpalka }}</td>
+                <td>{{ v.naslov }}</td>
+                <td>{{ v.kraj }}</td>
+                <td>{{ v.regija }}</td>
+                <td>{{ v.ponudnik }}</td>
+                <td>{{ "%.3f"|format(v.vrednost) }} {{ v.valuta }}</td>
+                <td>{{ v.datum_zajema }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+{% endblock %}

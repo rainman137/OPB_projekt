@@ -3,11 +3,40 @@
 
 {% block vsebina %}
 <h2>Zadnje cene goriv</h2>
-<br>
-<table class="table">
+
+<form method="get" class="row g-2 align-items-end kartica-filtri">
+    <div class="col-12 col-md-4">
+        <label class="form-label">Vrsta goriva</label>
+        <select name="gorivo" class="form-select">
+            <option value="">Vse vrste goriva</option>
+            {% for v in vrste_goriva %}
+            <option value="{{ v.id_goriva }}" {% if v.id_goriva == izbrano_gorivo %}selected{% endif %}>{{ v.naziv }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <label class="form-label">Regija</label>
+        <select name="regija" class="form-select">
+            <option value="">Vse regije</option>
+            {% for r in regije %}
+            <option value="{{ r.id_regije }}" {% if r.id_regije == izbrana_regija %}selected{% endif %}>{{ r.ime }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filtriraj</button>
+        <a href="{{ url_for('cene') }}" class="btn btn-outline-secondary">Počisti</a>
+    </div>
+</form>
+
+<table class="table table-striped table-hover align-middle">
     <thead>
         <tr>
             <th>Črpalka</th>
+            <th>Kraj</th>
+            <th>Regija</th>
             <th>Gorivo</th>
             <th>Cena</th>
             <th>Valuta</th>
@@ -18,10 +47,16 @@
     {% for cena in cene %}
         <tr>
             <td>{{ cena.crpalka }}</td>
+            <td>{{ cena.kraj }}</td>
+            <td>{{ cena.regija }}</td>
             <td>{{ cena.gorivo }}</td>
-            <td>{{ cena.vrednost }}</td>
+            <td>{{ "%.3f"|format(cena.vrednost) }}</td>
             <td>{{ cena.valuta }}</td>
             <td>{{ cena.datum_zajema }}</td>
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="7" class="text-center text-secondary">Za izbrane filtre ni cen.</td>
         </tr>
     {% endfor %}
     </tbody>

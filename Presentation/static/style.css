@@ -1,4 +1,107 @@
-table, th, td {
-    border: 1px solid black;
-    border-collapse: collapse;
+/* Lasten slog vrh Bootstrapa.
+   Bootstrap poskrbi za postavitev (mreza, obrazci, tabele),
+   tukaj so samo barve aplikacije in nekaj popravkov videza. */
+
+:root {
+    --osnovna: #14532d;         /* glavna barva aplikacije */
+    --osnovna-svetla: #1f7a45;  /* barva ob prehodu z misko */
+    --ozadje: #f5f7f5;
+    --obroba: #e2e6e2;
+    --besedilo-sivo: #6b756f;
+}
+
+body {
+    background-color: var(--ozadje);
+    font-family: "Inter", system-ui, sans-serif;
+    color: #1f2421;
+}
+
+/* --- navigacija --- */
+
+.navbar {
+    background-color: var(--osnovna);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.navbar .navbar-brand {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.navbar .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 500;
+}
+
+.navbar .nav-link:hover {
+    color: #ffffff;
+}
+
+.navbar .nav-link.active {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* --- naslovi --- */
+
+h2 {
+    color: var(--osnovna);
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+/* --- kartica z obrazcem za filtre --- */
+
+.kartica-filtri {
+    background-color: #ffffff;
+    border: 1px solid var(--obroba);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 20px 0 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.form-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--besedilo-sivo);
+    margin-bottom: 4px;
+}
+
+/* --- gumbi --- */
+
+.btn-primary {
+    background-color: var(--osnovna);
+    border-color: var(--osnovna);
+    font-weight: 600;
+}
+
+.btn-primary:hover {
+    background-color: var(--osnovna-svetla);
+    border-color: var(--osnovna-svetla);
+}
+
+/* --- tabele --- */
+
+.table {
+    background-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* Daljsi izbirnik je potreben, ker Bootstrap barvo celic nastavlja sam. */
+.table > thead > tr > th {
+    background-color: var(--osnovna);
+    color: #ffffff;
+    font-weight: 600;
+    border-bottom: none;
+}
+
+/* --- noga --- */
+
+footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--obroba);
+    font-size: 0.85rem;
+    color: var(--besedilo-sivo);
 }

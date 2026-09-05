@@ -135,6 +135,81 @@ class CrpalkaRepo:
                 for row in cur.fetchall()
             ]
 
+    def _sestavi_filtre(self, id_regije=None, id_ponudnika=None, iskanje=None):
+        """Sestavi seznam SQL pogojev in pripadajocih parametrov.
+
+        Vrednosti nikoli ne lepimo v SQL niz - vedno gredo kot %s parametri,
+        sicer bi bila poizvedba ranljiva za SQL injection.
+        """
+        pogoji = []
+        parametri = []
+
+        if id_regije is not None:
+            pogoji.append("r.id_regije = %s")
+            parametri.append(id_regije)
+
+        if id_ponudnika is not None:
+            pogoji.append("p.id_ponudnika = %s")
+            parametri.append(id_ponudnika)
+
+        if iskanje:
+            pogoji.append("(c.naziv ILIKE %s OR c.naslov ILIKE %s OR k.ime ILIKE %s)")
+            vzorec = f"%{iskanje}%"
+            parametri.extend([vzorec, vzorec, vzorec])
+
+        return pogoji, parametri
+
+    def vrni_filtrirane_za_prikaz(self, id_regije=None, id_ponudnika=None,
+                                  iskanje=None, omejitev=None, odmik=0) -> list[dict]:
+        """Vrne crpalke, ki ustrezajo filtrom. Brez filtrov vrne vse."""
+        pogoji, parametri = self._sestavi_filtre(id_regije, id_ponudnika, iskanje)
+
+        poizvedba = """
+            SELECT c.naziv, c.naslov, k.ime AS kraj, k.postna_stevilka,
+                   r.ime AS regija, p.naziv AS ponudnik, c.aktivna
+            FROM crpalka c
+            LEFT JOIN kraj k ON c.id_kraja = k.id_kraja
+            LEFT JOIN regija r ON k.id_regije = r.id_regije
+            LEFT JOIN ponudnik p ON c.id_ponudnika = p.id_ponudnika
+        """
+
+        if pogoji:
+            poizvedba += " WHERE " + " AND ".join(pogoji)
+
+        poizvedba += " ORDER BY c.naziv, c.naslov"
+
+        if omejitev is not None:
+            poizvedba += " LIMIT %s OFFSET %s"
+            parametri.extend([omejitev, odmik])
+
+        with self.conn.cursor() as cur:
+            cur.execute(poizvedba, parametri)
+            return [
+                {"naziv": row[0], "naslov": row[1], "kraj": row[2],
+                 "postna_stevilka": row[3], "regija": row[4],
+                 "ponudnik": row[5], "aktivna": row[6]}
+                for row in cur.fetchall()
+            ]
+
+    def prestej_filtrirane(self, id_regije=None, id_ponudnika=None, iskanje=None) -> int:
+        """Presteje crpalke, ki ustrezajo istim filtrom (potrebno za stranicenje)."""
+        pogoji, parametri = self._sestavi_filtre(id_regije, id_ponudnika, iskanje)
+
+        poizvedba = """
+            SELECT COUNT(*)
+            FROM crpalka c
+            LEFT JOIN kraj k ON c.id_kraja = k.id_kraja
+            LEFT JOIN regija r ON k.id_regije = r.id_regije
+            LEFT JOIN ponudnik p ON c.id_ponudnika = p.id_ponudnika
+        """
+
+        if pogoji:
+            poizvedba += " WHERE " + " AND ".join(pogoji)
+
+        with self.conn.cursor() as cur:
+            cur.execute(poizvedba, parametri)
+            return cur.fetchone()[0]
+
 
 class CenaRepo:
     def __init__(self):
@@ -178,5 +253,89 @@ class CenaRepo:
             return [
                 {"crpalka": row[0], "gorivo": row[1], "vrednost": float(row[2]),
                  "valuta": row[3], "datum_zajema": str(row[4])}
+                for row in cur.fetchall()
+            ]
+
+    # Podpoizvedba, ki za vsako kombinacijo crpalke in goriva vrne zadnjo znano ceno.
+    # Uporabljata jo obe spodnji metodi, zato je zapisana samo enkrat.
+    ZADNJE_CENE = """
+        SELECT DISTINCT ON (id_crpalke, id_goriva)
+               id_crpalke, id_goriva, vrednost, valuta, datum_zajema
+        FROM cena
+        ORDER BY id_crpalke, id_goriva, datum_zajema DESC
+    """
+
+    def vrni_zadnje_cene_filtrirane(self, id_goriva=None, id_regije=None) -> list[dict]:
+        """Zadnje cene z neobveznim filtrom po vrsti goriva in po regiji."""
+        pogoji = []
+        parametri = []
+
+        if id_goriva is not None:
+            pogoji.append("z.id_goriva = %s")
+            parametri.append(id_goriva)
+
+        if id_regije is not None:
+            pogoji.append("r.id_regije = %s")
+            parametri.append(id_regije)
+
+        poizvedba = f"""
+            SELECT c.naziv AS crpalka, k.ime AS kraj, r.ime AS regija,
+                   vg.naziv AS gorivo, z.vrednost, z.valuta, z.datum_zajema
+            FROM ({self.ZADNJE_CENE}) z
+            JOIN crpalka c ON z.id_crpalke = c.id_crpalke
+            LEFT JOIN kraj k ON c.id_kraja = k.id_kraja
+            LEFT JOIN regija r ON k.id_regije = r.id_regije
+            JOIN vrsta_goriva vg ON z.id_goriva = vg.id_goriva
+        """
+
+        if pogoji:
+            poizvedba += " WHERE " + " AND ".join(pogoji)
+
+        poizvedba += " ORDER BY c.naziv, vg.naziv"
+
+        with self.conn.cursor() as cur:
+            cur.execute(poizvedba, parametri)
+            return [
+                {"crpalka": row[0], "kraj": row[1], "regija": row[2],
+                 "gorivo": row[3], "vrednost": float(row[4]),
+                 "valuta": row[5], "datum_zajema": str(row[6])}
+                for row in cur.fetchall()
+            ]
+
+    def vrni_najcenejse(self, id_goriva, id_regije=None, omejitev=20) -> list[dict]:
+        """Crpalke z najnizjo zadnjo ceno izbrane vrste goriva, urejene narascajoce.
+
+        Ce je podana regija, isce samo znotraj nje. Upostevane so samo aktivne crpalke.
+        """
+        pogoji = ["z.id_goriva = %s", "c.aktivna = TRUE"]
+        parametri = [id_goriva]
+
+        if id_regije is not None:
+            pogoji.append("r.id_regije = %s")
+            parametri.append(id_regije)
+
+        parametri.append(omejitev)
+
+        poizvedba = f"""
+            SELECT c.naziv AS crpalka, c.naslov, k.ime AS kraj, r.ime AS regija,
+                   p.naziv AS ponudnik, vg.naziv AS gorivo,
+                   z.vrednost, z.valuta, z.datum_zajema
+            FROM ({self.ZADNJE_CENE}) z
+            JOIN crpalka c ON z.id_crpalke = c.id_crpalke
+            LEFT JOIN kraj k ON c.id_kraja = k.id_kraja
+            LEFT JOIN regija r ON k.id_regije = r.id_regije
+            LEFT JOIN ponudnik p ON c.id_ponudnika = p.id_ponudnika
+            JOIN vrsta_goriva vg ON z.id_goriva = vg.id_goriva
+            WHERE {" AND ".join(pogoji)}
+            ORDER BY z.vrednost ASC
+            LIMIT %s
+        """
+
+        with self.conn.cursor() as cur:
+            cur.execute(poizvedba, parametri)
+            return [
+                {"crpalka": row[0], "naslov": row[1], "kraj": row[2], "regija": row[3],
+                 "ponudnik": row[4], "gorivo": row[5], "vrednost": float(row[6]),
+                 "valuta": row[7], "datum_zajema": str(row[8])}
                 for row in cur.fetchall()
             ]

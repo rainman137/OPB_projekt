@@ -2,15 +2,51 @@
 {% block naslov %}Črpalke{% endblock %}
 
 {% block vsebina %}
-<h2>Seznam vseh črpalk</h2>
-<br>
-<table class="table">
+<h2>Seznam črpalk</h2>
+
+<form method="get" class="row g-2 align-items-end kartica-filtri">
+    <div class="col-12 col-md-4">
+        <label class="form-label">Iskanje</label>
+        <input type="text" name="q" value="{{ iskanje }}" class="form-control"
+               placeholder="Naziv, naslov ali kraj">
+    </div>
+
+    <div class="col-6 col-md-3">
+        <label class="form-label">Regija</label>
+        <select name="regija" class="form-select">
+            <option value="">Vse regije</option>
+            {% for r in regije %}
+            <option value="{{ r.id_regije }}" {% if r.id_regije == izbrana_regija %}selected{% endif %}>{{ r.ime }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <label class="form-label">Ponudnik</label>
+        <select name="ponudnik" class="form-select">
+            <option value="">Vsi ponudniki</option>
+            {% for p in ponudniki %}
+            <option value="{{ p.id_ponudnika }}" {% if p.id_ponudnika == izbrani_ponudnik %}selected{% endif %}>{{ p.naziv }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Filtriraj</button>
+        <a href="{{ url_for('crpalke') }}" class="btn btn-outline-secondary">Počisti</a>
+    </div>
+</form>
+
+<p class="text-secondary">Najdenih črpalk: <strong>{{ skupno }}</strong></p>
+
+<table class="table table-striped table-hover align-middle">
     <thead>
         <tr>
             <th>Naziv</th>
             <th>Naslov</th>
             <th>Kraj</th>
             <th>Pošta</th>
+            <th>Regija</th>
             <th>Ponudnik</th>
             <th>Aktivna</th>
         </tr>
@@ -22,10 +58,35 @@
             <td>{{ c.naslov }}</td>
             <td>{{ c.kraj }}</td>
             <td>{{ c.postna_stevilka }}</td>
+            <td>{{ c.regija }}</td>
             <td>{{ c.ponudnik }}</td>
             <td>{{ 'da' if c.aktivna else 'ne' }}</td>
+        </tr>
+    {% else %}
+        <tr>
+            <td colspan="7" class="text-center text-secondary">Nobena črpalka ne ustreza izbranim filtrom.</td>
         </tr>
     {% endfor %}
     </tbody>
 </table>
+
+{% if skupno_strani > 1 %}
+<nav>
+    <ul class="pagination">
+        <li class="page-item {% if trenutna_stran <= 1 %}disabled{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('crpalke', q=iskanje or None, regija=izbrana_regija, ponudnik=izbrani_ponudnik, stran_st=trenutna_stran - 1) }}">Prejšnja</a>
+        </li>
+
+        <li class="page-item disabled">
+            <span class="page-link">Stran {{ trenutna_stran }} od {{ skupno_strani }}</span>
+        </li>
+
+        <li class="page-item {% if trenutna_stran >= skupno_strani %}disabled{% endif %}">
+            <a class="page-link"
+               href="{{ url_for('crpalke', q=iskanje or None, regija=izbrana_regija, ponudnik=izbrani_ponudnik, stran_st=trenutna_stran + 1) }}">Naslednja</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
 {% endblock %}
