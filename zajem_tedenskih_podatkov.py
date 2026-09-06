@@ -1,16 +1,12 @@
 #ta skripta je namenjena tedenskemu zajemu cen goriv s spletne strani goriva.si in pol vpisu teh cen v SQL bazo. Uporabila sem task scheduler, ki bo skripto zagnal vsak torek ob 00.10 ko se cene goriv posodobijo
 import requests
-import psycopg2
 from datetime import date
+from Data.repository import get_connection
 
 BASE = "https://goriva.si/api/v1"
 TODAY = date.today().isoformat()
 
-# NASTAVITVE ZA POVEZAVO (Najprej nujno preizkusi na svoji bazi, pol spremen na aljazevo!)
-DB_HOST = "baza.fmf.uni-lj.si"
-DB_NAME = "sem2026_dezmal"  
-DB_USER = "pikavi"          
-DB_PASS = "geslo"        
+       
 
 def fetch_and_insert_weekly_prices():
     print("Zagon tedenskega zajema: Pobiram trenutne cene iz goriva.si API...")
@@ -44,18 +40,13 @@ def fetch_and_insert_weekly_prices():
             break
         page += 1
 
-    print(f"Zajetih {len(vsi_novi_zapisi)} trenutnih cen. Vpisujem v bazo '{DB_NAME}'...")
+    print(f"Zajetih {len(vsi_novi_zapisi)} trenutnih cen. Vpisujem v bazo ...")
 
     # 2. DEL: Vpis v SQL tabelo 'cena'
     povezava = None
     kurzor = None
     try:
-        povezava = psycopg2.connect(
-            host=DB_HOST,
-            database=DB_NAME,
-            user=DB_USER,
-            password=DB_PASS
-        )
+        povezava = get_connection()
         kurzor = povezava.cursor()
 
         # SQL ukaz, prilagojen točnim stolpcem, ki jih ima Aljaz v tabeli cena
@@ -79,7 +70,7 @@ def fetch_and_insert_weekly_prices():
             povezava.rollback()
     finally:
         if kurzor: kurzor.close()
-        if povezava: granite = povezava.close()
+        if povezava: povezava.close()
 
 if __name__ == "__main__":
     fetch_and_insert_weekly_prices()
