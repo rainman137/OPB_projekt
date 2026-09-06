@@ -61,13 +61,19 @@ Aplikacija je razdeljena na tri nivoje:
 4. V korenu projekta ustvari datoteko `.env` s podatki za povezavo do baze
    (glej razdelek *Dostop do podatkovne baze*).
 
-5. Napolni bazo s podatki iz CSV datotek:
+5. Ustvari prazno bazo (npr. v pgAdmin ali z `createdb`) in v njej poženi shemo:
+
+   ```bash
+   psql -h localhost -U uporabnisko_ime -d ime_baze -f Data/ustvari_prazno_bazo.sql
+   ```
+
+6. Napolni bazo s podatki iz CSV datotek:
 
    ```bash
    python Services/import.py
    ```
 
-6. Zaženi aplikacijo:
+7. Zaženi aplikacijo:
 
    ```bash
    python app.py
@@ -100,6 +106,10 @@ DB_PASSWORD=geslo
 Baza vsebuje šest tabel: `regija`, `kraj`, `ponudnik`, `vrsta_goriva`, `crpalka` in `cena`.
 Za pregledovanje aplikacije zadošča uporabnik s pravico `SELECT`, za zagon uvoza
 (`Services/import.py`) in tedenskega zajema pa uporabnik s pravicami `INSERT` in `UPDATE`.
+
+Shema je zapisana v datoteki `Data/ustvari_prazno_bazo.sql`, ki poleg tabel ustvari še
+tuje ključe in indekse na pogosto filtriranih stolpcih (`cena.datum_zajema`,
+`cena.id_goriva`, `crpalka.id_kraja`, `crpalka.id_ponudnika`).
 
 ## ER-diagram
 
