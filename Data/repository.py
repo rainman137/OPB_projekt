@@ -165,8 +165,8 @@ class CrpalkaRepo:
         pogoji, parametri = self._sestavi_filtre(id_regije, id_ponudnika, iskanje)
 
         poizvedba = """
-            SELECT c.naziv, c.naslov, k.ime AS kraj, k.postna_stevilka,
-                   r.ime AS regija, p.naziv AS ponudnik, c.aktivna
+            SELECT c.id_crpalke, c.naziv, c.naslov, k.ime AS kraj, k.postna_stevilka,
+            r.ime AS regija, p.naziv AS ponudnik, c.aktivna
             FROM crpalka c
             LEFT JOIN kraj k ON c.id_kraja = k.id_kraja
             LEFT JOIN regija r ON k.id_regije = r.id_regije
@@ -185,11 +185,40 @@ class CrpalkaRepo:
         with self.conn.cursor() as cur:
             cur.execute(poizvedba, parametri)
             return [
-                {"naziv": row[0], "naslov": row[1], "kraj": row[2],
-                 "postna_stevilka": row[3], "regija": row[4],
-                 "ponudnik": row[5], "aktivna": row[6]}
-                for row in cur.fetchall()
-            ]
+                {"id_crpalke": row[0], "naziv": row[1], "naslov": row[2], "kraj": row[3],
+                 "postna_stevilka": row[4], "regija": row[5],
+                 "ponudnik": row[6], "aktivna": row[7]}
+                 for row in cur.fetchall()
+                 ]
+    def vrni_po_id_za_prikaz(self, id_crpalke) -> dict | None:    #"Baza, daj mi podatke samo o črpalki številka 123 "(pac crpalka ma id 123).«
+        """Vrne podatke o eni crpalki glede na njen ID."""
+        with self.conn.cursor() as cur:
+            cur.execute("""
+            SELECT c.id_crpalke, c.naziv, c.naslov,
+                   k.ime AS kraj, k.postna_stevilka,
+                   r.ime AS regija, p.naziv AS ponudnik,
+                   c.aktivna
+            FROM crpalka c
+            LEFT JOIN kraj k ON c.id_kraja = k.id_kraja
+            LEFT JOIN regija r ON k.id_regije = r.id_regije
+            LEFT JOIN ponudnik p ON c.id_ponudnika = p.id_ponudnika
+            WHERE c.id_crpalke = %s
+        """, (id_crpalke,))
+            row = cur.fetchone()
+
+        if row is None:
+            return None
+
+        return {
+            "id_crpalke": row[0],
+            "naziv": row[1],
+            "naslov": row[2],
+            "kraj": row[3],
+            "postna_stevilka": row[4],
+            "regija": row[5],
+            "ponudnik": row[6],
+            "aktivna": row[7],
+        }
 
     def prestej_filtrirane(self, id_regije=None, id_ponudnika=None, iskanje=None) -> int:
         """Presteje crpalke, ki ustrezajo istim filtrom (potrebno za stranicenje)."""
@@ -301,6 +330,30 @@ class CenaRepo:
                  "valuta": row[5], "datum_zajema": str(row[6])}
                 for row in cur.fetchall()
             ]
+#pridobitev zadnje cene goriva za izbrano crpalko 
+    def vrni_zadnje_cene_za_crpalko(self, id_crpalke) -> list[dict]:
+        """Vrne zadnjo znano ceno vsake vrste goriva za izbrano crpalko."""
+        with self.conn.cursor() as cur:
+            cur.execute("""
+            SELECT DISTINCT ON (ce.id_goriva)    --za vsako vrsto goriva hocemo samo eno vrstico
+                vg.naziv AS gorivo,
+                ce.vrednost,
+                ce.valuta,
+                ce.datum_zajema
+            FROM cena ce
+            JOIN vrsta_goriva vg ON ce.id_goriva = vg.id_goriva
+            WHERE ce.id_crpalke = %s
+            ORDER BY ce.id_goriva, ce.datum_zajema DESC      --najnovejsi datum bo prvi
+        """, (id_crpalke,))
+            return [
+                {
+                    "gorivo": row[0],
+                    "vrednost": float(row[1]),
+                    "valuta": row[2],
+                    "datum_zajema": str(row[3]),
+                    }
+                    for row in cur.fetchall()
+                    ]
 
     def vrni_najcenejse(self, id_goriva, id_regije=None, omejitev=20) -> list[dict]:
         """Crpalke z najnizjo zadnjo ceno izbrane vrste goriva, urejene narascajoce.

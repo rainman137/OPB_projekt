@@ -76,6 +76,23 @@ def crpalke():
         stran="crpalke",
     )
 
+#Če nekdo obišče /crpalka/57, vzemi 57 in ga shrani v spremenljivko id_crpalke
+@app.route("/crpalka/<int:id_crpalke>")
+def podrobnosti_crpalke(id_crpalke):
+    """Stran s podrobnostmi izbrane crpalke in njenimi cenami."""
+    crpalka = service.dobi_crpalko(id_crpalke)                        #dobi podatke o tej crpalki nas pomocnik service 
+
+    if crpalka is None:
+        return "Crpalka ne obstaja.", 404
+
+    cene = service.dobi_cene_za_crpalko(id_crpalke)                   #dobi njene zadnje cene
+
+    return render_template(
+        "crpalka_podrobnosti.html",
+        crpalka=crpalka,
+        cene=cene,
+        stran="crpalke",
+    )
 
 @app.route("/cene")
 def cene():

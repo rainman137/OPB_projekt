@@ -54,7 +54,11 @@
     <tbody>
     {% for c in crpalke %}
         <tr>
-            <td>{{ c.naziv }}</td>
+            <td>                       <!-- naredi URL do funkcije podrobnosti_crpalke in vanj(v to funkcijo) vstavi ID te črpalke.-->
+                <a href="{{ url_for('podrobnosti_crpalke', id_crpalke=c.id_crpalke) }}">
+                    {{ c.naziv }}
+                </a>
+            </td>
             <td>{{ c.naslov }}</td>
             <td>{{ c.kraj }}</td>
             <td>{{ c.postna_stevilka }}</td>

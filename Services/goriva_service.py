@@ -21,6 +21,8 @@ class GorivaService:
         self.ponudniki_repo = PonudnikRepo()
 
     # --- crpalke ---
+    def dobi_crpalko(self, id_crpalke):
+        return self.crpalke_repo.vrni_po_id_za_prikaz(id_crpalke)
 
     def dobi_crpalke(self, id_regije=None, id_ponudnika=None, iskanje=None,
                      omejitev=None, odmik=0) -> list[dict]:
@@ -42,6 +44,8 @@ class GorivaService:
         )
 
     # --- cene ---
+    def dobi_cene_za_crpalko(self, id_crpalke):
+        return self.cene_repo.vrni_zadnje_cene_za_crpalko(id_crpalke)
 
     def dobi_cene(self, id_goriva=None, id_regije=None) -> list[dict]:
         """Zadnje cene goriv z neobveznima filtroma."""
