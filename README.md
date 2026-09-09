@@ -58,22 +58,10 @@ Aplikacija je razdeljena na tri nivoje:
    pip install -r requirements.txt
    ```
 
-4. V korenu projekta ustvari datoteko `.env` s podatki za povezavo do baze
-   (glej razdelek *Dostop do podatkovne baze*).
+4. Ustvari datoteko `.env` v katero kopiraj vsebino datoteke .env.exampe
+   
 
-5. Ustvari prazno bazo (npr. v pgAdmin ali z `createdb`) in v njej poženi shemo:
-
-   ```bash
-   psql -h localhost -U uporabnisko_ime -d ime_baze -f Data/ustvari_prazno_bazo.sql
-   ```
-
-6. Napolni bazo s podatki iz CSV datotek:
-
-   ```bash
-   python Services/import.py
-   ```
-
-7. Zaženi aplikacijo:
+5. Zaženi aplikacijo:
 
    ```bash
    python app.py
@@ -93,14 +81,14 @@ Aplikacija je razdeljena na tri nivoje:
 
 ## Dostop do podatkovne baze
 
-Podatki za povezavo se berejo iz datoteke `.env` v korenu projekta. Ta datoteka je v
-`.gitignore` in ni del repozitorija, zato jo je treba ustvariti ročno:
+Aplikacija se povezuje na skupno bazo s podatki o gorivu. Nastavitve bere
+iz datoteke `.env` v korenu projekta:
 
 ```text
-HOST=localhost
-DB_NAME=ime_baze
-DB_USER=uporabnisko_ime
-DB_PASSWORD=geslo
+HOST=baza.fmf.uni-lj.si
+DB_NAME=sem2026_dezmal
+DB_USER=javnost
+DB_PASSWORD=
 ```
 
 Baza vsebuje šest tabel: `regija`, `kraj`, `ponudnik`, `vrsta_goriva`, `crpalka` in `cena`.
